@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CCSEO Clinical Trial Screener</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;color:#1a1a2e;background:#f4f6fb}
+.app{max-width:960px;margin:0 auto;padding:1.2rem}
+.header{margin-bottom:1rem}
+.header h1{font-size:18px;font-weight:700;color:#1a1a2e}
+.header p{font-size:12px;color:#888;margin-top:3px}
+.tabs{display:flex;border-bottom:2px solid #e0e4ef;margin-bottom:1.25rem}
+.tab{padding:8px 20px;font-size:13px;font-weight:500;cursor:pointer;color:#aaa;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tab.active{color:#2d6be4;border-color:#2d6be4}
+.card{background:#fff;border:1px solid #e8ebf3;border-radius:10px;padding:16px;margin-bottom:12px}
+.card-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#999;margin-bottom:10px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fg{display:flex;flex-direction:column;gap:3px}
+.fg.full{grid-column:1/-1}
+label{font-size:11px;font-weight:600;color:#777;text-transform:uppercase;letter-spacing:.04em}
+select,input[type=text]{width:100%;padding:7px 9px;font-size:13px;border:1px solid #dde1ee;border-radius:6px;background:#fff;color:#1a1a2e}
+select:focus,input:focus{outline:none;border-color:#2d6be4;box-shadow:0 0 0 2px #eef3fc}
+.site-selector{display:flex;gap:8px;flex-wrap:wrap}
+.site-btn{padding:7px 16px;border:1.5px solid #dde1ee;border-radius:20px;font-size:13px;cursor:pointer;background:#fff;color:#666;font-weight:500}
+.site-btn.active{border-color:#2d6be4;background:#eef3fc;color:#2d6be4;font-weight:600}
+.btn-primary{padding:10px;background:#2d6be4;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;width:100%;margin-top:6px}
+.btn-primary:hover{background:#2058c8}
+.btn-sm{padding:6px 14px;background:#fff;color:#444;border:1px solid #dde1ee;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer}
+.btn-sm:hover{background:#f4f5fb}
+.btn-green{padding:7px 16px;background:#16a34a;color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer}
+.btn-green:hover{background:#15803d}
+.btn-red{padding:6px 14px;background:#fff;color:#dc2626;border:1px solid #fca5a5;border-radius:6px;font-size:12px;cursor:pointer}
+.res-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.res-summary{font-size:12px;color:#666}
+.trial-card{border:1px solid #e8ebf3;border-radius:8px;padding:12px;margin-bottom:8px}
+.trial-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px}
+.trial-name{font-size:13px;font-weight:600}
+.trial-desc{font-size:11px;color:#999;margin-bottom:6px}
+.trial-rat{font-size:12px;color:#333;line-height:1.6}
+.badge{font-size:10px;font-weight:700;padding:2px 9px;border-radius:10px;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
+.be{background:#dcfce7;color:#15803d}.bp{background:#fef9c3;color:#a16207}.bn{background:#f1f3f9;color:#999}
+.confirm-box{margin-top:8px;padding:8px 10px;background:#fffbeb;border-radius:6px;border-left:3px solid #f59e0b}
+.confirm-lbl{font-size:10px;font-weight:700;text-transform:uppercase;color:#92400e;margin-bottom:3px}
+.confirm-item{font-size:11px;color:#78350f;line-height:1.7}
+.warn-box{margin-top:6px;padding:7px 10px;background:#fef2f2;border-radius:6px;border-left:3px solid #ef4444}
+.warn-item{font-size:11px;color:#991b1b;line-height:1.7}
+.disc{font-size:11px;color:#bbb;margin-top:10px;padding:10px;background:#f8f9fc;border-radius:8px;line-height:1.7;border:1px solid #f0f2f9}
+.err-box{color:#dc2626;font-size:12px;padding:8px 10px;background:#fef2f2;border-radius:6px;margin-top:6px}
+.sep{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#bbb;grid-column:1/-1;margin-top:10px;padding-top:10px;border-top:1px solid #f0f2f9}
+.tracker-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{text-align:left;font-size:10px;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:.04em;padding:7px 8px;border-bottom:1.5px solid #e8ebf3;background:#f8f9fc;white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid #f0f2f9;vertical-align:top;color:#333;line-height:1.5}
+tr:hover td{background:#f8f9fc}
+.tbe{display:inline-block;background:#dcfce7;color:#15803d;font-size:9px;font-weight:700;padding:1px 5px;border-radius:8px;margin:1px}
+.tbp{display:inline-block;background:#fef9c3;color:#a16207;font-size:9px;font-weight:700;padding:1px 5px;border-radius:8px;margin:1px}
+.del-btn{background:none;border:none;cursor:pointer;color:#ddd;font-size:13px;padding:0 4px}
+.del-btn:hover{color:#dc2626}
+.empty{text-align:center;padding:2.5rem;color:#bbb;font-size:13px}
+/* AI Chat */
+.chat-toggle{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none}
+.chat-toggle:hover .chat-toggle-lbl{color:#2d6be4}
+.chat-toggle-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#999;transition:color .15s}
+.chat-toggle-icon{font-size:13px;color:#bbb;transition:transform .2s}
+.chat-toggle-icon.open{transform:rotate(180deg)}
+.chat-body{display:none;margin-top:10px}
+.chat-body.open{display:block}
+.chat-messages{max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding-right:2px}
+.chat-msg{display:flex;gap:8px;align-items:flex-start}
+.chat-msg.user{flex-direction:row-reverse}
+.chat-bubble{max-width:82%;padding:8px 12px;border-radius:10px;font-size:12px;line-height:1.65}
+.chat-msg.ai .chat-bubble{background:#f4f6fb;color:#1a1a2e;border-bottom-left-radius:3px}
+.chat-msg.user .chat-bubble{background:#2d6be4;color:#fff;border-bottom-right-radius:3px}
+.chat-avatar{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;margin-top:1px}
+.ai-av{background:#eef3fc;color:#2d6be4}
+.user-av{background:#2d6be4;color:#fff}
+.chat-input-row{display:flex;gap:8px;align-items:flex-end}
+.chat-input{flex:1;padding:8px 10px;font-size:13px;border:1px solid #dde1ee;border-radius:8px;resize:none;min-height:38px;max-height:100px;font-family:inherit;color:#1a1a2e}
+.chat-input:focus{outline:none;border-color:#2d6be4;box-shadow:0 0 0 2px #eef3fc}
+.chat-send{padding:8px 14px;background:#2d6be4;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;flex-shrink:0;height:38px}
+.chat-send:hover{background:#2058c8}
+.chat-send:disabled{background:#c5d3f0;cursor:not-allowed}
+.chat-thinking{font-size:11px;color:#aaa;padding:4px 0;display:flex;align-items:center;gap:6px}
+.dots span{display:inline-block;width:5px;height:5px;background:#bbb;border-radius:50%;animation:dot 1.2s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+@keyframes dot{0%,80%,100%{transform:scale(0)}40%{transform:scale(1)}}
+.chat-clear{background:none;border:none;cursor:pointer;font-size:11px;color:#bbb;padding:0;text-decoration:underline}
+.chat-clear:hover{color:#888}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="header">
+  <h1>CCSEO / KHSC Clinical Trial Screener</h1>
+  <p>Cancer Centre of Southeastern Ontario · Non-hematological malignancies · 20 active trials · Lung · Breast · GU/Prostate · GI/Hepatic · Multi-site</p>
+</div>
+
+<div class="tabs">
+  <div class="tab active" id="tab-screen" onclick="switchTab('screen')">Screen patient</div>
+  <div class="tab" id="tab-tracker" onclick="switchTab('tracker')">Patient tracker (<span id="ptcount">0</span>)</div>
+</div>
+
+<!-- SCREEN PANE -->
+<div id="pane-screen">
+<div class="card">
+  <div class="card-title">1. Select disease site</div>
+  <div class="site-selector">
+    <button class="site-btn" onclick="setSite('lung',this)">Lung</button>
+    <button class="site-btn" onclick="setSite('breast',this)">Breast</button>
+    <button class="site-btn" onclick="setSite('gu',this)">GU</button>
+    <button class="site-btn" onclick="setSite('gi',this)">GI / Hepatic</button>
+    <button class="site-btn" onclick="setSite('multi',this)">Multi-site / Bone mets</button>
+  </div>
+</div>
+
+<div id="form-area" style="display:none">
+<div class="card">
+  <div class="card-title">2. Patient profile — anonymous</div>
+  <div class="form-grid" id="core-fields">
+    <div class="fg"><label>Patient label</label><input type="text" id="f_label" placeholder="e.g., Pt 1, Case A"></div>
+    <div class="fg"><label>ECOG PS</label>
+      <select id="f_ecog"><option value="">—</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3+</option></select></div>
+    <div class="fg"><label>Age</label>
+      <select id="f_age"><option value="ge18">≥18 years</option><option value="lt18">&lt;18 years</option></select></div>
+    <div class="fg"><label>Key comorbidities / flags</label>
+      <select id="f_comorbid">
+        <option value="none">None / standard</option>
+        <option value="autoimmune">Active autoimmune disease</option>
+        <option value="cns_sx">Symptomatic CNS mets</option>
+        <option value="lcnec">LCNEC / neuroendocrine</option>
+        <option value="sclc">Small cell elements</option>
+        <option value="child_b8c">Child-Pugh B8/B9/C (liver disease)</option>
+      </select></div>
+  </div>
+  <div id="dyn-fields"></div>
+  <div class="form-grid" style="margin-top:8px">
+    <div class="fg full"><label>Clinical notes (optional)</label>
+      <input type="text" id="f_notes" placeholder="e.g., oligoprogressive, patient preference, special circumstances"></div>
+  </div>
+</div>
+
+<div id="err-box" class="err-box" style="display:none"></div>
+
+<!-- AI CHAT PANEL -->
+<div class="card" id="ai-chat-card">
+  <div class="chat-toggle" onclick="toggleChat()">
+    <span class="chat-toggle-lbl" id="chat-toggle-lbl">Ask AI about trials</span>
+    <span class="chat-toggle-icon" id="chat-icon">▼</span>
+  </div>
+  <div class="chat-body" id="chat-body">
+    <div class="chat-messages" id="chat-messages">
+      <div class="chat-msg ai">
+        <div class="chat-avatar ai-av">AI</div>
+        <div class="chat-bubble" id="chat-welcome">Select a disease site to start asking questions about trial eligibility, protocol details, or specific patient scenarios.</div>
+      </div>
+    </div>
+    <div class="chat-thinking" id="chat-thinking" style="display:none">
+      <span class="dots"><span></span><span></span><span></span></span> Thinking...
+    </div>
+    <div class="chat-input-row">
+      <textarea class="chat-input" id="chat-input" placeholder="e.g., Can a patient with Child-Pugh B7 enroll in HE.2?" rows="1"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}"
+        oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,100)+'px'"></textarea>
+      <button class="chat-send" id="chat-send-btn" onclick="sendChat()">Send</button>
+    </div>
+    <div style="text-align:right;margin-top:5px">
+      <button class="chat-clear" onclick="clearChat()">Clear conversation</button>
+    </div>
+  </div>
+</div>
+
+<button class="btn-primary" onclick="runScreen()">Screen this patient →</button>
+
+<div id="results-area" style="display:none;margin-top:14px">
+  <div class="card">
+    <div class="res-hdr">
+      <div>
+        <div class="card-title" style="margin-bottom:2px">Screening results</div>
+        <div class="res-summary" id="res-summary"></div>
+      </div>
+      <button class="btn-sm" onclick="addToTracker()">+ Add to tracker</button>
+    </div>
+    <div id="results-list"></div>
+  </div>
+  <div class="disc">Screening aid only. All candidates require PI and research coordinator eligibility review before patients are approached. Contact CCTG or the sponsor for protocol-specific eligibility questions.</div>
+</div>
+</div>
+</div>
+
+<!-- TRACKER PANE -->
+<div id="pane-tracker" style="display:none">
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+    <div class="card-title" style="margin-bottom:0">Screened patients (<span id="ptcount2">0</span>)</div>
+    <div style="display:flex;gap:8px">
+      <button class="btn-red" onclick="clearAll()">Clear all</button>
+      <button class="btn-green" onclick="exportExcel()">⬇ Export to Excel</button>
+    </div>
+  </div>
+  <div id="tracker-content"><div class="empty">No patients tracked yet. Screen a patient and click "Add to tracker".</div></div>
+</div>
+</div>
+</div>
+
+<script>
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let site='', lastResults=null, lastPt=null;
+const patients=[];
+const SL={lung:'Lung',breast:'Breast',gu:'GU',gi:'GI/Hepatic',multi:'Multi-site'};
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+const g=id=>{const e=document.getElementById(id);return e?e.value:''};
+function r(s,rat){return{s,rat,c:[],w:[]}}
+function rs(s,rat,c=[],w=[]){return{s,rat,c,w}}
+
+// ── FIELDS ────────────────────────────────────────────────────────────────────
+const FIELDS={
+lung:`
+<div class="sep">Lung — disease characteristics</div>
+<div class="fg"><label>Setting</label><select id="f_setting"><option value="">—</option><option value="met4">Metastatic Stage IV</option><option value="res2_3a">Resectable Stage II–IIIA</option><option value="res3b_n2">Resectable Stage IIIB N2</option><option value="unres3">Unresectable Stage III</option></select></div>
+<div class="fg"><label>Histology</label><select id="f_histo"><option value="">—</option><option value="nonsq">Non-squamous</option><option value="sq">Squamous</option><option value="unk">Undetermined</option></select></div>
+<div class="fg"><label>EGFR</label><select id="f_egfr"><option value="">—</option><option value="neg">Negative</option><option value="pos">Sensitizing mutation</option><option value="unk">Not tested</option></select></div>
+<div class="fg"><label>ALK</label><select id="f_alk"><option value="">—</option><option value="neg">Negative</option><option value="pos">Positive</option><option value="unk">Not tested</option></select></div>
+<div class="fg"><label>PD-L1 TPS</label><select id="f_pdl1"><option value="">—</option><option value="ge50">≥50%</option><option value="1_49">1–49%</option><option value="lt1">&lt;1%</option><option value="unk">Not tested</option></select></div>
+<div class="fg"><label>ROS1 / other drivers</label><select id="f_ros1"><option value="">—</option><option value="none">None identified</option><option value="pos">Actionable driver +</option><option value="unk">Not fully tested</option></select></div>
+<div class="fg"><label>KRAS G12C</label><select id="f_kras"><option value="">—</option><option value="pos">G12C mutant</option><option value="neg">Negative/other</option><option value="unk">Not tested</option></select></div>
+<div class="fg"><label>Surgical candidacy</label><select id="f_surg"><option value="">—</option><option value="yes">Fit for resection</option><option value="no">Not surgical candidate</option></select></div>
+<div class="fg"><label>Prior systemic therapy</label><select id="f_prior"><option value="">—</option><option value="naive">Treatment-naive</option><option value="adj_chemo">Adj/neoadj chemo only</option><option value="adj_io">Adj/neoadj IO completed</option><option value="met_chemo">Prior chemo (metastatic)</option><option value="met_io">Prior IO (metastatic)</option></select></div>
+<div class="fg"><label>Current IO status</label><select id="f_io"><option value="">—</option><option value="not_started">Not started IO</option><option value="lt6wk">On pembro &lt;6 weeks</option><option value="ongoing">On IO, ongoing</option><option value="parent_trial">On pembro parent trial</option></select></div>
+<div class="fg"><label>Neoadjuvant / surgical status</label><select id="f_postsurg"><option value="na">N/A</option><option value="presurg">Pre-surgery, naive</option><option value="neo_proto">Completed protocol neoadj+surgery</option><option value="no_pcr">Post-resection, no pCR</option><option value="pcr">Post-resection, pCR</option><option value="other_neo">Prior non-protocol neoadj</option></select></div>`,
+
+breast:`
+<div class="sep">Breast — receptor and stage</div>
+<div class="fg"><label>ER</label><select id="f_er"><option value="">—</option><option value="pos">ER positive (&gt;10%)</option><option value="low">ER low (1–10%)</option><option value="neg">ER negative</option><option value="unk">Pending</option></select></div>
+<div class="fg"><label>PR</label><select id="f_pr"><option value="">—</option><option value="pos">PR positive (&gt;10%)</option><option value="low">PR low</option><option value="neg">PR negative</option><option value="unk">Pending</option></select></div>
+<div class="fg"><label>HER2</label><select id="f_her2"><option value="">—</option><option value="pos">HER2+ (IHC 3+ or ISH amplified)</option><option value="low">HER2-low (IHC 1+ or 2+/ISH neg)</option><option value="neg">HER2 negative (IHC 0)</option><option value="unk">Pending</option></select></div>
+<div class="fg"><label>Stage at diagnosis</label><select id="f_bstage"><option value="">—</option><option value="I">Stage I</option><option value="II">Stage II</option><option value="III">Stage III (locally advanced)</option><option value="IV">Stage IV / metastatic</option></select></div>
+<div class="fg"><label>Treatment setting</label><select id="f_bsetting"><option value="">—</option><option value="neoadj">Currently in neoadjuvant</option><option value="post_neoadj">Post-neoadjuvant (pre or post surgery)</option><option value="adjuvant">Adjuvant (post-surgery)</option><option value="metastatic">Metastatic</option></select></div>
+<div class="fg"><label>Neoadjuvant chemo regimen</label><select id="f_neoadj_chemo"><option value="">—</option><option value="ddact_pembro">DD-AC/T + pembrolizumab</option><option value="ddact">DD-AC/T (no IO)</option><option value="other_pembro">Other chemo + pembrolizumab</option><option value="other">Other regimen</option><option value="na">N/A</option></select></div>
+<div class="fg"><label>Surgery</label><select id="f_bsurg"><option value="">—</option><option value="bcs">Breast-conserving surgery (BCS)</option><option value="mastectomy">Mastectomy</option><option value="pending">Surgery pending</option><option value="na">N/A (metastatic)</option></select></div>
+<div class="fg"><label>Neoadjuvant response</label><select id="f_bpcr"><option value="">—</option><option value="pcr">pCR (ypT0/TisN0)</option><option value="no_pcr">No pCR (residual disease)</option><option value="not_done">Neoadjuvant not yet completed</option><option value="na">N/A</option></select></div>
+<div class="fg"><label>Node status at diagnosis</label><select id="f_bnodes"><option value="">—</option><option value="N0">N0 (node negative)</option><option value="N1_low">N1 (biomarker low-risk)</option><option value="N1_N2">N1–N2</option><option value="unk">Unknown</option></select></div>
+<div class="fg"><label>G-CSF prophylaxis required</label><select id="f_gcsf"><option value="">—</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+<div class="fg"><label>Marker clip in tumour bed</label><select id="f_clip"><option value="">—</option><option value="yes">Yes</option><option value="no">No / unknown</option></select></div>
+<div class="fg"><label>Currently on systemic Rx (if metastatic)</label><select id="f_met_sys"><option value="">—</option><option value="yes">Yes</option><option value="no">No</option></select></div>`,
+
+gu:`
+<div class="sep">GU / Prostate — disease characteristics</div>
+<div class="fg"><label>Cancer type</label><select id="f_gu_type"><option value="">—</option><option value="prostate">Prostate</option><option value="renal">Renal cell</option><option value="bladder">Bladder / urothelial</option><option value="other_gu">Other GU</option></select></div>
+<div class="fg"><label>Disease setting</label><select id="f_prostate_setting"><option value="">—</option><option value="localized">Localized</option><option value="locally_adv">Locally advanced</option><option value="mCSPC">Metastatic castration-sensitive (mCSPC)</option><option value="mCRPC">Metastatic castration-resistant (mCRPC)</option></select></div>
+<div class="fg"><label>Planned local treatment</label><select id="f_local_tx"><option value="">—</option><option value="RP">Radical prostatectomy</option><option value="RT_brachy">Radiation / brachytherapy / ADT</option><option value="AS">Active surveillance</option><option value="na">N/A</option></select></div>
+<div class="fg"><label>Current hormone therapy</label><select id="f_gu_prior"><option value="">—</option><option value="naive">Hormone and chemo naive</option><option value="adt_only">On ADT only</option><option value="adt_arpi">On ADT + ARPI</option><option value="chemo">Prior chemotherapy</option></select></div>
+<div class="fg"><label>ADT duration</label><select id="f_adt_months"><option value="">—</option><option value="lt6">&lt;6 months</option><option value="6_12">6–12 months</option><option value="gt12">&gt;12 months</option><option value="na">N/A</option></select></div>
+<div class="fg"><label>ARPI duration</label><select id="f_arpi_months"><option value="">—</option><option value="lt4">&lt;4 months</option><option value="ge4">≥4 months</option><option value="na">N/A</option></select></div>
+<div class="fg"><label>PSA at ADT start</label><select id="f_psa_adt"><option value="">—</option><option value="ge5">≥5.0 ng/mL</option><option value="lt5">&lt;5.0 ng/mL</option><option value="unk">Unknown</option></select></div>
+<div class="fg"><label>Current PSA (on therapy)</label><select id="f_psa_now"><option value="">—</option><option value="ge02">PSA ≥0.2 (suboptimal)</option><option value="lt02">PSA &lt;0.2 (optimal)</option><option value="unk">Unknown</option></select></div>
+<div class="fg"><label>Serum testosterone</label><select id="f_testosterone"><option value="">—</option><option value="lt17">Castrate (&lt;1.7 nmol/L)</option><option value="ge17">Not castrate (≥1.7)</option><option value="unk">Not tested</option></select></div>
+<div class="fg"><label>Metastatic disease on imaging</label><select id="f_mets_imaging"><option value="">—</option><option value="yes">Yes (bone scan and/or CT)</option><option value="no">No</option><option value="unk">Not yet imaged</option></select></div>
+<div class="fg"><label>HRD / BRCA status</label><select id="f_hrd"><option value="">—</option><option value="hrd_pos">HRD positive / BRCA mutant</option><option value="hrd_neg">HRD negative</option><option value="unk">Not tested</option></select></div>`,
+
+gi:`
+<div class="sep">GI / Hepatic — disease characteristics</div>
+<div class="fg"><label>Cancer type</label><select id="f_gi_type"><option value="">—</option><option value="hcc">HCC (hepatocellular carcinoma)</option><option value="gastric">Gastric / GEJ</option><option value="colon">Colon adenocarcinoma</option><option value="rectal">Rectal adenocarcinoma</option><option value="other_gi">Other GI</option></select></div>
+<div class="fg"><label>Stage / disease extent</label><select id="f_gi_stage"><option value="">—</option><option value="res_stage23">Stage IIB/IIC/III, resected (colon)</option><option value="locally_adv">Locally advanced, unresectable</option><option value="metastatic">Metastatic</option><option value="bclc_b">BCLC B (intermediate HCC)</option><option value="bclc_c">BCLC C (advanced HCC)</option></select></div>
+<div class="fg"><label>Resection status</label><select id="f_gi_resect"><option value="">—</option><option value="r0">R0 resection (clear margins)</option><option value="r1_2">R1/R2 (positive margins)</option><option value="unresected">Unresected</option></select></div>
+<div class="fg"><label>MSI / MMR</label><select id="f_msi"><option value="">—</option><option value="msi_h">MSI-H / dMMR</option><option value="mss">MSS / pMMR</option><option value="unk">Not tested</option></select></div>
+<div class="fg"><label>HER2</label><select id="f_gi_her2"><option value="">—</option><option value="pos">HER2 positive</option><option value="neg">HER2 negative</option><option value="unk">Not tested</option></select></div>
+<div class="fg"><label>Prior systemic lines</label><select id="f_gi_prior"><option value="">—</option><option value="0">None (treatment-naive)</option><option value="1">1 prior line</option><option value="2plus">2 or more lines</option></select></div>
+<div class="fg"><label>Prior HER2-targeted therapy (gastric)</label><select id="f_prior_her2tx"><option value="">—</option><option value="yes">Yes, progressed on HER2-targeted</option><option value="no">No</option><option value="na">N/A</option></select></div>
+<div class="fg"><label>Child-Pugh score (HCC)</label><select id="f_child_pugh"><option value="">—</option><option value="A">Child-Pugh A</option><option value="B7">Child-Pugh B7 (albumin-based)</option><option value="B8_C">Child-Pugh B8/B9 or C</option><option value="na">N/A</option></select></div>
+<div class="fg"><label>Locoregional therapy status (HCC)</label><select id="f_locoregional"><option value="">—</option><option value="eligible">Currently eligible for locoregional</option><option value="not_eligible">Not eligible for locoregional</option><option value="progressed">Progressed after locoregional (≥28 days ago)</option><option value="na">N/A</option></select></div>
+<div class="fg"><label>Colorectal — tumour location</label><select id="f_crc_loc"><option value="">—</option><option value="ge12">Colon (≥12 cm from anal verge)</option><option value="lt12">Rectal (&lt;12 cm)</option><option value="na">N/A</option></select></div>
+<div class="fg"><label>ctDNA testing available</label><select id="f_ctdna"><option value="">—</option><option value="yes">Yes / can arrange</option><option value="no">Not available</option><option value="unk">Unknown</option></select></div>`,
+
+multi:`
+<div class="sep">Multi-site / Cross-disease</div>
+<div class="fg"><label>Primary cancer type</label><input type="text" id="f_cancer_type" placeholder="e.g., NSCLC, breast, prostate, colon"></div>
+<div class="fg"><label>Bone metastases</label><select id="f_bone_mets"><option value="">—</option><option value="non_spine">Yes — non-spine (CT/MRI documented)</option><option value="spine_only">Yes — spine only</option><option value="both">Yes — spine and non-spine</option><option value="no">No</option><option value="unk">Not imaged</option></select></div>
+<div class="fg"><label>Dominant bone pain (ESAS)</label><select id="f_pain"><option value="">—</option><option value="ge2">Score ≥2</option><option value="lt2">Score &lt;2</option><option value="none">No pain</option></select></div>
+<div class="fg"><label>Analgesic regimen</label><select id="f_analgesia"><option value="">—</option><option value="stable">Stable, no immediate plan to change</option><option value="unstable">Unstable / changing</option></select></div>
+<div class="fg"><label>Expected survival</label><select id="f_survival"><option value="">—</option><option value="gt6m">&gt;6 months</option><option value="lt6m">&lt;6 months</option><option value="unk">Uncertain</option></select></div>
+<div class="fg"><label>On AstraZeneca parent study</label><select id="f_az_parent"><option value="">—</option><option value="yes_benefit">Yes, deriving clinical benefit</option><option value="yes_no">Yes, progressed or toxicity</option><option value="no">No</option></select></div>
+<div class="fg"><label>Histological confirmation</label><select id="f_histo_confirm"><option value="">—</option><option value="yes">Yes — confirmed</option><option value="no">No / pending</option></select></div>
+<div class="fg"><label>Willing to share anonymized data</label><select id="f_data_share"><option value="">—</option><option value="yes">Yes</option><option value="no">No</option></select></div>`
+};
+
+function setSite(s, btn){
+  site=s;
+  document.querySelectorAll('.site-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('form-area').style.display='block';
+  document.getElementById('results-area').style.display='none';
+  const el=document.getElementById('dyn-fields');
+  const div=document.createElement('div');
+  div.className='form-grid';
+  div.innerHTML=FIELDS[s]||'';
+  el.innerHTML='';
+  el.appendChild(div);
+  chatHistory=[];
+  updateChatWelcome();
+}
+
+// ── TRIAL RULES ───────────────────────────────────────────────────────────────
+const TRIALS={
+lung:[
+  {id:'BR.36',name:'BR.36 (CCTG)',desc:'Phase II/III · ctDNA-adaptive 1L IO · mNSCLC · NCT04093167',
+    screen(p){
+      if(!['met4','unres3'].includes(p.setting)) return r('n','Requires metastatic or unresectable Stage III NSCLC.');
+      if(p.egfr==='pos'||p.alk==='pos') return r('n','EGFR or ALK positive — not eligible.');
+      if(p.ros1==='pos') return r('n','Actionable driver positive — targeted therapy indicated.');
+      if(['met_chemo','met_io'].includes(p.prior)||p.io==='ongoing') return r('n','Prior systemic therapy for metastatic disease — requires treatment-naive 1L.');
+      if(p.io==='parent_trial') return r('n','Currently on another trial.');
+      if(['lcnec','sclc'].includes(p.comorbid)) return r('n','LCNEC or small cell — not eligible.');
+      if(p.ecog==='3') return r('n','ECOG ≥3 — requires ECOG 0–2.');
+      if(p.comorbid==='autoimmune') return r('n','Active autoimmune disease — contraindicates IO.');
+      if(p.comorbid==='cns_sx') return r('n','Symptomatic CNS mets on high-dose steroids — not eligible.');
+      if(p.pdl1==='lt1') return r('n','PD-L1 <1% — requires TPS ≥50%.');
+      if(p.pdl1==='1_49') return r('n','PD-L1 1–49% — BR.36 requires ≥50%.');
+      const c=[],w=[];
+      if(p.pdl1==='unk') c.push('PD-L1 TPS result required (≥50% needed)');
+      if(p.egfr==='unk') c.push('EGFR testing required');
+      if(p.alk==='unk') c.push('ALK testing required');
+      if(p.io==='not_started'||p.io==='') c.push('Register BEFORE pembrolizumab dose 1 — baseline ctDNA mandatory');
+      if(p.io==='lt6wk') w.push('TIMING CRITICAL: confirm registration occurred before pembrolizumab dose 1 for ctDNA baseline');
+      return rs(c.length||w.length?'p':'e','Eligible: mNSCLC, EGFR/ALK-neg, PD-L1 ≥50%, treatment-naive. MUST register before first pembrolizumab dose.',c,w);
+    }},
+  {id:'IND.242',name:'IND.242 (CCTG)',desc:'Neoadjuvant platform · Resectable Stage IA2–IIIA · Incl. KRAS G12C substudy',
+    screen(p){
+      if(p.setting!=='res2_3a') return r('n',p.setting==='res3b_n2'?'Stage IIIB N2 — IND.242 covers up to IIIA.':'Requires resectable Stage IA2–IIIA NSCLC.');
+      if(p.surg==='no') return r('n','Not surgical candidate — resection required.');
+      if(p.ecog==='2'||p.ecog==='3') return r('n','ECOG ≥2 — requires ECOG 0–1.');
+      if(p.prior!==''&&p.prior!=='naive') return r('n','Prior anticancer therapy for NSCLC — not permitted.');
+      if(['lcnec','sclc'].includes(p.comorbid)) return r('n','LCNEC or small cell — not eligible.');
+      const c=['Confirm sufficient tissue for biomarker analysis','Confirm no multistation N2 disease'],w=[];
+      if(p.kras==='pos') w.push('KRAS G12C positive — Substudy A (JDQ443 inhibitor) available; discuss specifically');
+      if(p.kras==='unk') c.push('KRAS G12C testing — if positive, Substudy A available');
+      return rs('e','Resectable Stage IA2–IIIA, treatment-naive, ECOG 0–1, surgical candidate — eligible for IND.242 neoadjuvant platform.',c,w);
+    }},
+  {id:'MK-2870-023',name:'MK-2870-023 (Merck)',desc:'Phase III · 1L metastatic squamous NSCLC · Pembro+carbo/taxane → ±sac-TMT · NCT06422143',
+    screen(p){
+      if(p.histo==='nonsq') return r('n','Non-squamous — this trial is squamous NSCLC only.');
+      if(p.setting!=='met4') return r('n','Requires metastatic Stage IV NSCLC.');
+      if(['met_chemo','met_io'].includes(p.prior)||p.io==='ongoing'||p.io==='parent_trial') return r('n','Prior systemic therapy for metastatic NSCLC — requires treatment-naive.');
+      if(p.ecog==='2'||p.ecog==='3') return r('n','ECOG ≥2 — requires ECOG 0–1.');
+      if(['lcnec','sclc'].includes(p.comorbid)||p.comorbid==='autoimmune') return r('n','Ineligible — LCNEC/sclc or active autoimmune disease.');
+      const c=[],w=[];
+      if(p.histo==='unk') c.push('Confirm squamous histology — squamous-only trial');
+      if(p.egfr==='pos'||p.alk==='pos') w.push('Actionable driver present — confirm no targeted therapy indicated before enrolling');
+      return rs(c.length?'p':'e','1L metastatic squamous NSCLC, treatment-naive, ECOG 0–1 — eligible. Induction: carbo+paclitaxel/nab-pac+pembro x4 → maintenance randomization.',c,w);
+    }},
+  {id:'KEYNOTE-587',name:'KEYNOTE-587 (MK-3475-587)',desc:'Phase III extension · Existing pembro parent-study patients only · NCT03486873',
+    screen(p){
+      if(p.io==='parent_trial') return rs('e','On a pembro parent study — eligible for KEYNOTE-587 extension. Contact MSD site team.',['Confirm parent study is KEYNOTE-587 ready','Contact Merck to initiate transition'],[]);
+      return rs('n','Extension study only for patients already on a Merck pembro parent trial — not applicable to new clinic patients.',[],['Not a new enrollment study']);
+    }},
+  {id:'V940-009',name:'V940-009 / INTerpath-009 (Merck)',desc:'Phase III · Perioperative pembro ± mRNA-4157 neoantigen vaccine · Resectable Stage II–IIIB(N2) · NCT06623422',
+    screen(p){
+      if(['met4','unres3'].includes(p.setting)) return r('n','Requires resectable Stage II–IIIB(N2) — not metastatic/unresectable.');
+      if(p.surg==='no') return r('n','Not a surgical candidate — V940-009 requires curative-intent resection.');
+      if(p.ecog==='2'||p.ecog==='3') return r('n','ECOG ≥2 — requires ECOG 0–1.');
+      if(p.alk==='pos'||p.egfr==='pos') return r('n','EGFR or ALK positive — not eligible.');
+      if(['adj_io','met_chemo','met_io'].includes(p.prior)) return r('n','Prior IO or systemic therapy — requires treatment-naive.');
+      if(['lcnec','sclc'].includes(p.comorbid)) return r('n','LCNEC, sarcomatoid, small cell — not eligible.');
+      if(p.postsurg==='other_neo') return r('n','Prior non-protocol neoadjuvant — requires protocol-specified pembro+platinum regimen.');
+      if(p.postsurg==='pcr') return r('n','pCR achieved — not randomized in V940-009 (pCR patients excluded from adjuvant randomization).');
+      if(p.postsurg==='no_pcr') return rs('p','Post-resection, no pCR — eligible for adjuvant randomization (V940+pembro vs placebo+pembro) if neoadj was per V940-009 protocol.',['Confirm neoadj was V940-009 protocol (pembro+platinum-doublet x4)','Confirm R0 or R1 resection','NGS tumour sample QC required'],[]);
+      const c=[],w=[];
+      if(p.egfr==='unk') c.push('EGFR testing required (squamous histology may skip)');
+      if(p.alk==='unk') c.push('ALK testing required');
+      c.push('Confirm surgical staging (PET, brain MRI, mediastinal staging)');
+      return rs('e','Treatment-naive resectable Stage II–IIIB(N2) — eligible for neoadjuvant phase (pembro+platinum-doublet x4 → surgery). Adjuvant randomization only if no pCR.',c,w);
+    }},
+  {id:'ARTEMIDE-Lung03',name:'ARTEMIDE-Lung03 (AZ D702FC)',desc:'Phase III · 1L mNSCLC non-squamous · PD-L1 ≥1% · Rilvegostomig ± pembro+platinum',
+    screen(p){
+      if(p.histo==='sq') return r('n','Squamous histology — non-squamous NSCLC only.');
+      if(!['met4','unres3'].includes(p.setting)) return r('n','Requires metastatic Stage IV NSCLC.');
+      if(p.egfr==='pos'||p.alk==='pos'||p.ros1==='pos') return r('n','Actionable driver present — targeted therapy indicated, not eligible.');
+      if(['met_chemo','met_io'].includes(p.prior)||p.io==='ongoing'||p.io==='parent_trial') return r('n','Prior systemic therapy for metastatic NSCLC — requires treatment-naive.');
+      if(p.ecog==='2'||p.ecog==='3') return r('n','ECOG ≥2 — requires ECOG 0–1.');
+      if(['lcnec','sclc'].includes(p.comorbid)||p.comorbid==='autoimmune') return r('n','Ineligible — LCNEC/sclc or active autoimmune disease.');
+      if(p.pdl1==='lt1') return r('n','PD-L1 TC <1% — requires TC ≥1%.');
+      const c=[],w=[];
+      if(p.pdl1==='unk') c.push('PD-L1 required (≥1% TC; central VENTANA SP263 assay mandatory)');
+      if(p.egfr==='unk') c.push('EGFR testing required');
+      if(p.alk==='unk') c.push('ALK testing required');
+      if(!p.ros1||p.ros1==='unk') c.push('Confirm absence of other actionable drivers (ROS1, RET, MET, BRAF, HER2, NTRK)');
+      if(p.histo==='unk') c.push('Confirm non-squamous histology');
+      return rs(c.length?'p':'e','1L metastatic non-squamous NSCLC, EGFR/ALK/ROS1-neg, PD-L1 ≥1%, treatment-naive, ECOG 0–1 — eligible. Arms: rilvegostomig+platinum+pemetrexed vs pembro+platinum+pemetrexed.',c,w);
+    }},
+],
+breast:[
+  {id:'MAC29/OPTIMICE-PCR',name:'MAC29 / OPTIMICE-PCR (Alliance)',desc:'Phase III · Adjuvant de-escalation · Early TNBC pCR after neoadj chemo+pembro · Alliance A012103',
+    screen(p){
+      const tnbc=(p.er==='neg'||p.er==='low')&&(p.pr==='neg'||p.pr==='low')&&p.her2==='neg';
+      if(p.her2==='pos') return r('n','HER2-positive — MAC29 requires TNBC (ER/PR ≤10%, HER2-negative).');
+      if(p.er==='pos'||p.pr==='pos') return r('n','ER or PR positive (>10%) — MAC29 requires TNBC.');
+      if(p.bstage==='I') return r('n','Stage I — MAC29 requires Stage II–III (T1cN1-2 or T2-4N0-2).');
+      if(p.bstage==='IV'||p.bsetting==='metastatic') return r('n','Stage IV / metastatic — MAC29 is early-stage only.');
+      if(p.bpcr==='no_pcr') return r('n','No pCR — MAC29 requires pathological complete response after neoadjuvant therapy.');
+      if(p.bpcr==='not_done') return rs('p','Neoadjuvant not yet completed — re-screen after surgery once pCR status known.',['Re-screen after neoadjuvant completion and surgical pathology'],[]);
+      const c=[],w=[];
+      if(p.neoadj_chemo!=='ddact_pembro'&&p.neoadj_chemo!=='') c.push('Confirm neoadjuvant included pembrolizumab (≥6 cycles chemo+pembro required)');
+      c.push('Confirm interval ≤12 weeks from final surgery to randomization');
+      c.push('Confirm ≥6 cycles of neoadjuvant chemo+pembrolizumab completed preoperatively');
+      if(p.bsurg==='bcs') c.push('If BCS, confirm patient will receive breast radiation (required for eligibility)');
+      c.push('Archival diagnostic core biopsy tissue required');
+      if(!tnbc&&(p.er===''||p.her2==='')) c.push('ER/PR/HER2 status required — must confirm TNBC (ER/PR ≤10%, HER2-neg by ASCO/CAP guidelines)');
+      return rs(c.length?'p':'e','Early TNBC, pCR after neoadj chemo+pembro, ECOG 0–2 — eligible for MAC29 adjuvant de-escalation randomization.',c,w);
+    }},
+  {id:'MA.39/TAILOR-RT',name:'MA.39 / TAILOR RT (CCTG)',desc:'Phase III · Regional RT de-escalation · Biomarker low-risk N+ or T3N0 breast cancer · CCTG MA.39',
+    screen(p){
+      if(p.bstage==='IV'||p.bsetting==='metastatic') return r('n','Metastatic / Stage IV — TAILOR RT is early-stage only.');
+      if(p.bsurg==='na'||p.bsurg==='pending') return r('n','Surgery not yet performed — TAILOR RT requires post-surgical setting.');
+      if(p.bnodes==='N0'&&p.bstage!=='III') return r('n','N0 without T3 — TAILOR RT targets node-positive or T3N0 breast cancer.');
+      const c=['NOTE: Primarily a radiation oncology trial — radiation oncology referral required'];
+      c.push('Confirm biomarker low-risk classification (genomic testing, e.g., Oncotype DX ≤25 or equivalent)');
+      c.push('Confirm appropriate surgery completed and pathology available');
+      if(p.bnodes==='N0') c.push('T3N0 disease — confirm eligibility with radiation oncology and TAILOR RT criteria');
+      return rs('p','Node-positive (biomarker low-risk) or T3N0 breast cancer — potentially eligible for TAILOR RT regional RT de-escalation. Radiation oncology referral required.',c,[]);
+    }},
+  {id:'ROSALIE (OCOG)',name:'ROSALIE (OCOG)',desc:'Phase III · Post-BCS RT de-escalation · pCR after neoadj chemo · T1-3N0 any subtype · OCOG-2022',
+    screen(p){
+      if(p.bstage==='IV'||p.bsetting==='metastatic') return r('n','Metastatic — ROSALIE is early-stage (T1-3N0) only.');
+      if(p.bpcr==='no_pcr') return r('n','No pCR — ROSALIE requires pCR (ypT0/TisN0) after neoadjuvant.');
+      if(p.bpcr==='not_done') return rs('p','Neoadjuvant not yet completed — re-screen after surgical pathology confirmed.',['Re-screen after pCR confirmation'],[]);
+      if(p.bsurg!=='bcs'&&p.bsurg!=='') return r('n','Mastectomy or surgery not done — ROSALIE requires breast-conserving surgery (BCS).');
+      if(p.bnodes!=='N0'&&p.bnodes!=='') return r('n','Node-positive — ROSALIE requires N0 at initial presentation.');
+      const c=['NOTE: Radiation oncology referral required — RT de-escalation trial'];
+      c.push('Confirm T1-3N0 at initial diagnosis (imaging-confirmed N0)');
+      c.push('Confirm marker clip placed in tumour bed prior to or during neoadjuvant chemotherapy');
+      c.push('Confirm axillary staging completed (SLNB or ALND)');
+      c.push('Confirm neoadjuvant chemotherapy ≥8 weeks received');
+      return rs('p','pCR after neoadj chemo + BCS for T1-3N0 breast — potentially eligible for ROSALIE (post-BCS RT de-escalation). Radiation oncology referral required.',c,[]);
+    }},
+  {id:'BEACON (mDETECT)',name:'BEACON / mDETECT (Observational)',desc:'Prospective observational · Liquid biopsy validation · Metastatic breast cancer on systemic therapy',
+    screen(p){
+      if(p.bstage!=='IV'&&p.bsetting!=='metastatic') return r('n','Requires metastatic breast cancer — BEACON is for advanced/metastatic disease on systemic therapy.');
+      if(p.met_sys==='no') return rs('p','Metastatic breast cancer but not currently on systemic therapy — confirm if therapy planned.',['Confirm patient is or will be receiving systemic therapy for metastatic breast cancer'],[]);
+      return rs('e','Metastatic breast cancer on systemic therapy — eligible for BEACON observational liquid biopsy study. Very low burden (serial blood draws only alongside standard treatment).',['Contact PI regarding consent and blood draw schedule'],[]);
+    }},
+  {id:'REaCTOGF',name:'REaCTOGF (G-CSF RCT)',desc:'Pragmatic RCT · Upfront vs omission of G-CSF with DD-AC/T chemotherapy · Early/locally advanced breast',
+    screen(p){
+      if(p.bstage==='IV'||p.bsetting==='metastatic') return r('n','Metastatic — REaCTOGF is for early or locally advanced breast cancer only.');
+      if(p.gcsf==='no') return r('n','G-CSF prophylaxis not required — REaCTOGF targets patients requiring primary febrile neutropenia prophylaxis with G-CSF.');
+      const c=[];
+      if(p.neoadj_chemo===''||p.neoadj_chemo==='na') c.push('Confirm patient is receiving DD-AC/T chemotherapy (neoadjuvant or adjuvant)');
+      if(p.neoadj_chemo!=='ddact_pembro'&&p.neoadj_chemo!=='ddact'&&p.neoadj_chemo!=='na'&&p.neoadj_chemo!=='') c.push('Confirm DD-AC/T is the regimen — REaCTOGF specifically targets dose-dense AC/T');
+      if(p.gcsf==='') c.push('Confirm G-CSF prophylaxis is clinically required (febrile neutropenia risk)');
+      c.push('Verbal/integrated consent only (pragmatic trial design)');
+      return rs(c.length?'p':'e','Early/locally advanced breast receiving DD-AC/T with G-CSF requirement — eligible for REaCTOGF (upfront G-CSF vs G-CSF omission with paclitaxel). Very low additional burden.',c,[]);
+    }},
+  {id:'HERTHENA-Breast-01 (MK-1022)',name:'HERTHENA-Breast-01 (MK-1022-009)',desc:'Phase 1b/2 · MK-1022 ADC · HER2+ unresectable locally advanced or metastatic breast cancer · NCT06686394',
+    screen(p){
+      if(p.her2!=='pos'&&p.her2!=='') return r('n','HER2-negative — HERTHENA-Breast-01 requires HER2-positive breast cancer.');
+      if(p.bstage!=='IV'&&p.bsetting!=='metastatic'&&p.bstage!=='III') return r('n','Requires unresectable locally advanced or metastatic breast cancer.');
+      const c=['Contact research coordinator — Phase 1b/2 with dosing cohorts; detailed eligibility review required'];
+      if(p.her2==='') c.push('HER2 status confirmation required (must be HER2-positive by ASCO/CAP guidelines)');
+      return rs('p','HER2-positive advanced/metastatic breast cancer — potentially eligible for HERTHENA-Breast-01 (MK-1022 ADC). Phase 1b/2 trial; research coordinator review required.',c,[]);
+    }},
+],
+gu:[
+  {id:'PR.26 (CCTG)',name:'PR.26 (CCTG)',desc:'Phase II/III · mCSPC with suboptimal PSA response on ADT+ARPI · CCTG PR26',
+    screen(p){
+      if(p.gu_type!=='prostate'&&p.gu_type!=='') return r('n','PR.26 is for prostate cancer only.');
+      if(p.prostate_setting!=='mCSPC') return r('n',p.prostate_setting==='localized'||p.prostate_setting==='locally_adv'?'Localized/locally advanced — PR.26 requires mCSPC.':p.prostate_setting==='mCRPC'?'mCRPC — PR.26 requires castration-SENSITIVE disease.':'Disease setting required.');
+      if(p.mets_imaging!=='yes') return r('n','Metastatic disease must be confirmed on conventional imaging (bone scan and/or CT).');
+      if(p.gu_prior!=='adt_arpi') return r('n','PR.26 requires patients on BOTH ADT (6–12 months) AND ARPI (≥4 months).');
+      if(p.adt_months==='lt6') return r('n','ADT <6 months — requires ADT for ≥6 months.');
+      if(p.adt_months==='gt12') return r('n','ADT >12 months — PR.26 requires ≤12 months at enrollment.');
+      if(p.arpi_months==='lt4') return r('n','ARPI <4 months — requires ≥4 months on ARPI.');
+      if(p.psa_now==='lt02') return r('n','PSA <0.2 — PR.26 targets suboptimal response (PSA ≥0.2).');
+      if(p.testosterone==='ge17') return r('n','Testosterone not castrate — requires <1.7 nmol/L.');
+      if(p.psa_adt==='lt5') return r('n','PSA at ADT start <5 ng/mL — PR.26 requires PSA ≥5 prior to ADT initiation.');
+      const c=[],w=[];
+      if(p.psa_adt==='unk') c.push('PSA at ADT initiation required (must be ≥5.0 ng/mL)');
+      if(p.psa_now==='') c.push('Current PSA value required (suboptimal = PSA ≥0.2 ng/mL)');
+      if(p.testosterone==='unk') c.push('Serum testosterone required (must be <1.7 nmol/L)');
+      return rs(c.length?'p':'e','mCSPC, PSA ≥0.2 on ADT 6–12m + ARPI ≥4m, testosterone castrate — meets key eligibility for PR.26.',c,w);
+    }},
+  {id:'EvoPAR-Prostate01 (AZ)',name:'EvoPAR-Prostate01 (AZ d9723c)',desc:'Phase III · mCSPC · PARP inhibitor + ADT · HRD stratification · AstraZeneca',
+    screen(p){
+      if(p.gu_type!=='prostate'&&p.gu_type!=='') return r('n','EvoPAR is for prostate cancer only.');
+      if(p.prostate_setting!=='mCSPC') return r('n','Requires metastatic castration-sensitive prostate cancer (mCSPC).');
+      if(p.mets_imaging!=='yes') return r('n','Metastatic disease must be confirmed on imaging.');
+      const c=['Contact research coordinator — detailed eligibility criteria require PI review (HRD testing, ADT requirements)'];
+      if(p.hrd==='unk') c.push('HRD / BRCA testing result required (key stratification factor)');
+      const s=p.hrd==='hrd_pos'?'e':'p';
+      const rat=p.hrd==='hrd_pos'?'mCSPC with HRD-positive / BRCA mutation — high priority for EvoPAR-Prostate01 (PARP inhibitor + ADT). Detailed eligibility review required.':'mCSPC — potentially eligible for EvoPAR-Prostate01. HRD testing required for stratification (HRD+ and HRD- cohorts may both be eligible).';
+      return rs(s,rat,c,[]);
+    }},
+  {id:'ASCENDE-SBRT (PR.24)',name:'ASCENDE-SBRT / PR.24 (CCTG)',desc:'Phase III · Localized prostate cancer · SBRT vs standard-dose RT · CCTG PR24 · NCT06235697',
+    screen(p){
+      if(p.gu_type!=='prostate'&&p.gu_type!=='') return r('n','PR.24 is for prostate cancer only.');
+      if(p.prostate_setting==='mCSPC'||p.prostate_setting==='mCRPC') return r('n','Metastatic disease — ASCENDE-SBRT is for localized prostate cancer only.');
+      if(p.local_tx==='AS') return r('n','Active surveillance — ASCENDE-SBRT is for patients receiving definitive radiation.');
+      if(p.local_tx==='RP') return r('n','Surgical (RP) planned — ASCENDE-SBRT is a radiation therapy trial.');
+      const c=['Radiation oncology referral required — primarily a radiation oncology trial','Confirm intermediate or high-risk localized prostate cancer risk classification','Contact research coordinator for detailed eligibility criteria'];
+      return rs('p','Localized prostate cancer planned for radiation therapy — potentially eligible for ASCENDE-SBRT (SBRT vs standard-dose RT). Radiation oncology referral required.',c,[]);
+    }},
+  {id:'SHAReClinic',name:'SHAReClinic (Sexual Health QoL)',desc:'Prospective observational · Sexual health and rehabilitation program · Localized prostate cancer on or after treatment',
+    screen(p){
+      if(p.gu_type!=='prostate'&&p.gu_type!=='') return r('n','SHAReClinic is for prostate cancer patients.');
+      if(p.gu_prior==='chemo') return r('n','Prior chemotherapy — SHAReClinic targets hormone-naive or currently on ADT/RT.');
+      const c=[];
+      c.push('Confirm no prior prostate cancer treatment before current cancer episode');
+      c.push('Confirm patient has access to computer/smartphone with internet connection');
+      c.push('NOTE: QoL intervention — very low burden; can enroll alongside most other trials');
+      return rs('e','Prostate cancer on or planned for treatment — eligible for SHAReClinic sexual health and rehabilitation program. Compatible with enrollment in other trials.',c,[]);
+    }},
+],
+gi:[
+  {id:'HE.2 (CCTG)',name:'HE.2 (CCTG)',desc:'Phase II/III · 1L advanced or intermediate HCC · No prior systemic therapy · BCLC B or C · CCTG HE.2',
+    screen(p){
+      if(p.gi_type!=='hcc'&&p.gi_type!=='') return r('n','HE.2 is for hepatocellular carcinoma (HCC) only.');
+      if(p.gi_prior!=='0') return r('n','Prior systemic therapy — HE.2 requires first-line, treatment-naive patients.');
+      if(p.locoregional==='eligible') return r('n','Currently eligible for locoregional therapy — HE.2 requires patients not amenable to locoregional.');
+      if(p.child_pugh==='B8_C'||p.comorbid==='child_b8c') return r('n','Child-Pugh B8/B9/C — HE.2 requires Child-Pugh A or B7 (albumin-based only).');
+      if(!['bclc_b','bclc_c','metastatic'].includes(p.gi_stage)&&p.gi_stage!=='') return r('n','Requires BCLC B (not eligible for locoregional) or BCLC C (advanced HCC).');
+      const c=[],w=[];
+      if(p.child_pugh==='') c.push('Child-Pugh score required (A or B7 albumin-based only)');
+      if(p.gi_stage==='') c.push('BCLC stage required (B or C)');
+      if(p.locoregional==='progressed') w.push('Confirm locoregional completed ≥28 days prior to baseline scan');
+      return rs(c.length?'p':'e','HCC, BCLC B/C, no prior systemic therapy, not eligible for locoregional — eligible for HE.2.',c,w);
+    }},
+  {id:'CO.33/BATTMAN (CCTG)',name:'CO.33 / BATTMAN (CCTG)',desc:'Phase III · Botensilimab + balstilimab vs BSC · Later-line GI cancer · CCTG CO.33',
+    screen(p){
+      if(p.gi_type==='hcc') return r('n','HCC — CO.33 BATTMAN is for other GI cancers; confirm cancer type with coordinator.');
+      if(p.gi_prior==='0') return r('n','Treatment-naive — CO.33 BATTMAN targets later-line patients (progressed on prior therapy).');
+      const c=['Contact research coordinator — detailed CO.33 eligibility requires PI review','Confirm specific cancer type, prior therapy lines, and MSI/MMR status'];
+      if(p.msi==='msi_h') return rs('p','MSI-H/dMMR GI cancer (later-line) — potentially eligible for CO.33 BATTMAN (immunotherapy combination). Research coordinator review required.',c,[]);
+      return rs('p','Later-line GI cancer — potentially eligible for CO.33 BATTMAN (botensilimab + balstilimab vs BSC). Detailed eligibility review required.',c,[]);
+    }},
+  {id:'CRC10/NRG-GI008',name:'CRC10 / NRG-GI008',desc:'Phase III · ctDNA-guided adjuvant chemo · Stage IIB/IIC/III colon · R0 resection · NRG-GI008',
+    screen(p){
+      if(!['colon','rectal'].includes(p.gi_type)&&p.gi_type!=='') return r('n','CRC10 is for colorectal cancer — not applicable to other GI cancers.');
+      if(p.gi_resect!=='r0') return r('n',p.gi_resect==='r1_2'?'R1/R2 resection — CRC10 requires R0 (complete gross resection).':'Unresected — CRC10 requires completed R0 resection.');
+      if(p.gi_stage==='metastatic') return r('n','Metastatic disease — CRC10 targets Stage IIB/IIC/III colon cancer (no distant metastases).');
+      if(p.crc_loc==='lt12') return r('n','Rectal cancer (<12 cm from anal verge) — CRC10 includes colon cancer only.');
+      if(p.ecog==='2'||p.ecog==='3') return r('n','ECOG ≥2 — CRC10 requires ECOG 0–1.');
+      const c=[],w=[];
+      if(p.gi_stage!=='res_stage23') c.push('Confirm Stage IIB, IIC, or III colon adenocarcinoma (AJCC 8th edition)');
+      if(p.ctdna!=='yes') c.push('ctDNA testing with Signatera assay required — confirm access/availability');
+      c.push('Confirm no radiographic evidence of distant metastases (CT with IV contrast within 45 days)');
+      c.push('Confirm resected tumour specimen available for Signatera ctDNA testing');
+      return rs(c.length?'p':'e','Stage IIB–III colon, R0 resection, ECOG 0–1 — eligible for CRC10/NRG-GI008 (ctDNA-guided adjuvant chemotherapy).',c,w);
+    }},
+  {id:'GA.4 (CCTG)',name:'GA.4 (CCTG)',desc:'Phase II/III · HER2+ advanced gastric/GEJ · ≥2nd line after prior HER2-targeted therapy · Zanidatamab · CCTG GA.4',
+    screen(p){
+      if(p.gi_type!=='gastric'&&p.gi_type!=='') return r('n','GA.4 is for gastric or gastroesophageal junction (GEJ) cancer only.');
+      if(p.gi_her2!=='pos') return r('n',p.gi_her2==='neg'?'HER2-negative — GA.4 requires HER2-positive gastric/GEJ cancer.':'HER2 status required — must be HER2-positive.');
+      if(p.gi_prior==='0') return r('n','Treatment-naive — GA.4 requires ≥2nd line (progression on 1st-line including HER2-targeted therapy).');
+      if(p.prior_her2tx!=='yes'&&p.prior_her2tx!=='') return r('n','No prior HER2-targeted therapy — GA.4 requires prior progression on HER2-targeted regimen.');
+      if(p.ecog==='2'||p.ecog==='3') return r('n','ECOG ≥2 — GA.4 requires ECOG 0–1.');
+      const c=[],w=[];
+      if(p.gi_her2==='unk') c.push('HER2 status required (IHC 3+ or 2+/ISH-amplified); central testing available');
+      if(p.prior_her2tx==='') c.push('Confirm prior HER2-targeted therapy and progression');
+      c.push('Confirm no prior treatment with zanidatamab');
+      c.push('Confirm no prior paclitaxel + ramucirumab combination');
+      c.push('Confirm measurable or evaluable disease by RECIST 1.1');
+      c.push('Archival FFPE tumour tissue required for central HER2 testing');
+      return rs(c.length?'p':'e','HER2+ advanced gastric/GEJ, ≥2nd line after prior HER2-targeted therapy, ECOG 0–1 — eligible for GA.4 (zanidatamab + paclitaxel + ramucirumab).',c,w);
+    }},
+],
+multi:[
+  {id:'SC.29 (CCTG)',name:'SC.29 (CCTG)',desc:'Phase II/III · SBRT vs conventional RT · Painful non-spine bone metastasis · Any solid tumour · CCTG SC.29',
+    screen(p){
+      if(p.bone_mets!=='non_spine'&&p.bone_mets!=='both') return r('n',p.bone_mets==='spine_only'?'Spine-only — SC.29 requires a dominant non-spine bone metastasis.':p.bone_mets==='no'?'No bone metastases — SC.29 requires CT/MRI-confirmed non-spine bone metastasis.':'Bone metastasis status unclear — imaging required.');
+      if(p.pain!=='ge2') return r('n','Pain score <2 or absent — SC.29 requires worst pain score ≥2 (ESAS) at dominant bone met site.');
+      if(p.analgesia==='unstable') return r('n','Analgesic regimen unstable — SC.29 requires stable analgesic consumption with no immediate plan to alter.');
+      if(p.survival==='lt6m') return r('n','Expected survival <6 months — SC.29 requires >6 months expected survival.');
+      if(p.ecog==='3') return r('n','ECOG ≥3 — SC.29 requires ECOG 0–2.');
+      const c=['Confirm suitability for SBRT and conventional RT — radiation oncology assessment required','Confirm CT/MRI-documented non-spine bone metastasis','Confirm patient able and willing to complete pain and QoL questionnaires (English or French)'];
+      return rs('e','Non-spine bone metastasis, pain score ≥2, stable analgesia, expected survival >6 months, any solid tumour — eligible for SC.29 (SBRT vs conventional RT). Radiation oncology referral required.',c,[]);
+    }},
+  {id:'MOHCCNO',name:'MOHCCNO (Precision Oncology Network)',desc:'Observational · Precision oncology data sharing and biobanking · Any solid or hematological malignancy · No exclusion criteria',
+    screen(p){
+      if(p.histo_confirm==='no') return rs('p','Histological confirmation pending — MOHCCNO requires confirmed malignancy. Re-screen after pathology.',['Confirm histological or cytological diagnosis of malignancy'],[]);
+      if(p.data_share==='no') return r('n','Patient unwilling to share anonymized data — data sharing consent is required for MOHCCNO.');
+      const c=[];
+      if(p.data_share==='') c.push('Confirm patient willing to share anonymized clinical and genomic data');
+      c.push('Confirm biospecimen availability (tumour and/or blood) OR patient willing to provide fresh biopsy if needed');
+      return rs('e','Any confirmed malignancy — eligible for MOHCCNO precision oncology data/biobanking protocol. No exclusion criteria. Very low burden; compatible with other trial enrollment.',c,[]);
+    }},
+  {id:'AZ CORE (Extension)',name:'AZ CORE (AstraZeneca Extension)',desc:'Phase III extension · AZ parent study patients deriving clinical benefit from an AZ compound',
+    screen(p){
+      if(p.az_parent==='yes_benefit') return rs('e','Currently on AZ parent study, deriving benefit — eligible for AZ CORE extension. Contact AstraZeneca site team.',['Confirm AZ parent study has met endpoints or otherwise stopped','Confirm no Grade ≥3 unresolved toxicity','Confirm not on prohibited concomitant medications'],[]);
+      if(p.az_parent==='yes_no') return r('n','On AZ parent study but progressed or toxicity — AZ CORE excludes patients who discontinued from parent study due to toxicity or progression.');
+      return r('n','Not currently on an AstraZeneca parent study — AZ CORE is only for existing AZ-sponsored study participants.');
+    }},
+],
+};
+
+// ── SCREEN ────────────────────────────────────────────────────────────────────
+function runScreen(){
+  const err=document.getElementById('err-box');
+  const p=getFormData();
+  if(!p.label.trim()){err.textContent='Please enter a patient label.';err.style.display='block';return;}
+  if(!p.ecog){err.textContent='Please select ECOG performance status.';err.style.display='block';return;}
+  if(!site){err.textContent='Please select a disease site.';err.style.display='block';return;}
+  err.style.display='none';
+  if(p.age==='lt18'){
+    document.getElementById('results-list').innerHTML='<div style="padding:1rem;color:#888;font-size:13px">Patient under 18 — not eligible for adult oncology trials at CCSEO.</div>';
+    document.getElementById('res-summary').textContent='';
+    document.getElementById('results-area').style.display='block';
+    lastResults=null;lastPt=null;return;
+  }
+  const trials=TRIALS[site]||[];
+  const results=trials.map(t=>({...t.screen(p),trial:t}));
+  const ne=results.filter(x=>x.s==='e').length, np=results.filter(x=>x.s==='p').length;
+  lastResults=results; lastPt={...p,site,addedAt:new Date().toLocaleDateString('en-CA')};
+  document.getElementById('res-summary').textContent=`${ne} likely eligible · ${np} possibly eligible · ${trials.length-ne-np} ineligible`;
+  const SL2={e:'Likely eligible',p:'Possibly eligible',n:'Likely ineligible'};
+  const SC2={e:'be',p:'bp',n:'bn'};
+  let html='';
+  for(const res of results){
+    html+=`<div class="trial-card">
+      <div class="trial-top"><span class="trial-name">${res.trial.name}</span><span class="badge ${SC2[res.s]}">${SL2[res.s]}</span></div>
+      <div class="trial-desc">${res.trial.desc}</div>
+      <div class="trial-rat">${res.rat}</div>`;
+    if(res.w&&res.w.length) html+=`<div class="warn-box">${res.w.map(w=>`<div class="warn-item">⚠ ${w}</div>`).join('')}</div>`;
+    if(res.c&&res.c.length) html+=`<div class="confirm-box"><div class="confirm-lbl">Confirm before approaching patient</div>${res.c.map(c=>`<div class="confirm-item">· ${c}</div>`).join('')}</div>`;
+    html+='</div>';
+  }
+  document.getElementById('results-list').innerHTML=html;
+  document.getElementById('results-area').style.display='block';
+  document.getElementById('results-area').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function getFormData(){
+  const p={label:g('f_label'),ecog:g('f_ecog'),comorbid:g('f_comorbid'),age:g('f_age'),notes:g('f_notes')};
+  const ids=['setting','histo','egfr','alk','pdl1','ros1','kras','surg','prior','io','postsurg',
+    'er','pr','her2','bstage','bsetting','neoadj_chemo','bsurg','bpcr','bnodes','gcsf','clip','met_sys',
+    'gu_type','prostate_setting','local_tx','gu_prior','adt_months','arpi_months','psa_adt','psa_now','testosterone','mets_imaging','hrd',
+    'gi_type','gi_stage','gi_resect','msi','gi_her2','gi_prior','prior_her2tx','child_pugh','locoregional','crc_loc','ctdna',
+    'cancer_type','bone_mets','pain','analgesia','survival','az_parent','histo_confirm','data_share'];
+  ids.forEach(id=>p[id]=g('f_'+id));
+  return p;
+}
+
+// ── TRACKER ───────────────────────────────────────────────────────────────────
+function addToTracker(){
+  if(!lastResults||!lastPt){alert('Screen a patient first.');return;}
+  patients.push({...lastPt,results:lastResults});
+  updateCounts();
+  alert(`${lastPt.label} added to tracker. Switch to Patient Tracker tab.`);
+}
+function updateCounts(){
+  document.getElementById('ptcount').textContent=patients.length;
+  document.getElementById('ptcount2').textContent=patients.length;
+}
+function removePatient(i){patients.splice(i,1);updateCounts();renderTracker();}
+function clearAll(){if(patients.length&&confirm('Clear all tracked patients?')){patients.length=0;updateCounts();renderTracker();}}
+
+function buildProfile(p){
+  const parts=[];
+  if(p.site==='lung'){
+    if(p.setting) parts.push({met4:'Stage IV',res2_3a:'Resectable II–IIIA',res3b_n2:'Resectable IIIB-N2',unres3:'Unresectable III'}[p.setting]||p.setting);
+    if(p.histo) parts.push({nonsq:'Non-sq',sq:'Squamous',unk:'Histo?'}[p.histo]);
+    if(p.pdl1) parts.push('PD-L1:'+{ge50:'≥50%','1_49':'1–49%',lt1:'<1%',unk:'?'}[p.pdl1]);
+    if(p.egfr) parts.push('EGFR:'+{neg:'-',pos:'POS',unk:'?'}[p.egfr]);
+    if(p.alk) parts.push('ALK:'+{neg:'-',pos:'POS',unk:'?'}[p.alk]);
+  } else if(p.site==='breast'){
+    if(p.er) parts.push({pos:'ER+',low:'ER-low',neg:'ER-',unk:'ER?'}[p.er]);
+    if(p.her2) parts.push({pos:'HER2+',low:'HER2-low',neg:'HER2-',unk:'HER2?'}[p.her2]);
+    if(p.bstage) parts.push('Stage '+p.bstage);
+    if(p.bpcr) parts.push({pcr:'pCR',no_pcr:'No pCR',not_done:'Neoadj ongoing'}[p.bpcr]||'');
+    if(p.bsetting) parts.push(p.bsetting);
+  } else if(p.site==='gu'){
+    if(p.gu_type) parts.push(p.gu_type);
+    if(p.prostate_setting) parts.push(p.prostate_setting);
+    if(p.psa_now) parts.push('PSA:'+{ge02:'≥0.2',lt02:'<0.2',unk:'?'}[p.psa_now]);
+    if(p.hrd&&p.hrd!=='unk') parts.push('HRD:'+{hrd_pos:'pos',hrd_neg:'neg'}[p.hrd]);
+  } else if(p.site==='gi'){
+    if(p.gi_type) parts.push({hcc:'HCC',gastric:'Gastric/GEJ',colon:'Colon',rectal:'Rectal',other_gi:'Other GI'}[p.gi_type]||p.gi_type);
+    if(p.gi_stage) parts.push(p.gi_stage);
+    if(p.gi_her2) parts.push('HER2:'+{pos:'+',neg:'-',unk:'?'}[p.gi_her2]);
+    if(p.msi) parts.push({msi_h:'MSI-H',mss:'MSS',unk:'MSI?'}[p.msi]);
+    if(p.gi_prior) parts.push('Lines:'+{0:'0','1':'1','2plus':'2+'}[p.gi_prior]);
+  } else if(p.site==='multi'){
+    if(p.cancer_type) parts.push(p.cancer_type);
+    if(p.bone_mets&&p.bone_mets!=='no') parts.push('BoneMets:'+p.bone_mets);
+    if(p.pain) parts.push('Pain:'+{ge2:'≥2',lt2:'<2',none:'0'}[p.pain]);
+  }
+  return parts.filter(Boolean).join(' · ');
+}
+
+function renderTracker(){
+  const el=document.getElementById('tracker-content');
+  if(!patients.length){el.innerHTML='<div class="empty">No patients tracked yet. Screen a patient and click "Add to tracker".</div>';return;}
+  let html=`<div class="tracker-wrap"><table><thead><tr>
+    <th>Label</th><th>Date</th><th>Site</th><th>ECOG</th><th>Profile</th><th>Likely eligible</th><th>Possibly eligible</th><th>Notes</th><th></th>
+  </tr></thead><tbody>`;
+  patients.forEach((p,i)=>{
+    const elig=p.results.filter(r=>r.s==='e').map(r=>`<span class="tbe">${r.trial.id}</span>`).join('');
+    const poss=p.results.filter(r=>r.s==='p').map(r=>`<span class="tbp">${r.trial.id}</span>`).join('');
+    html+=`<tr>
+      <td style="font-weight:600;white-space:nowrap">${p.label}</td>
+      <td style="white-space:nowrap">${p.addedAt}</td>
+      <td>${SL[p.site]||p.site}</td>
+      <td>${p.ecog}</td>
+      <td style="max-width:200px;font-size:10px">${buildProfile(p)}</td>
+      <td>${elig||'—'}</td>
+      <td>${poss||'—'}</td>
+      <td style="font-size:10px;color:#888;max-width:130px">${p.notes||''}</td>
+      <td><button class="del-btn" onclick="removePatient(${i})">✕</button></td>
+    </tr>`;
+  });
+  html+='</tbody></table></div>';
+  el.innerHTML=html;
+}
+
+// ── EXCEL EXPORT ──────────────────────────────────────────────────────────────
+function exportExcel(){
+  if(!patients.length){alert('No patients to export.');return;}
+  if(typeof XLSX==='undefined'){alert('Excel library not loaded. Please check your internet connection.');return;}
+  const wb=XLSX.utils.book_new();
+  // Sheet 1: Patient summary
+  const h1=['Patient Label','Date Screened','Disease Site','ECOG','Key Profile','Comorbidities','Notes'];
+  const r1=patients.map(p=>[p.label,p.addedAt,SL[p.site]||p.site,p.ecog,buildProfile(p),p.comorbid||'',p.notes||'']);
+  const ws1=XLSX.utils.aoa_to_sheet([h1,...r1]);
+  ws1['!cols']=[{wch:15},{wch:13},{wch:14},{wch:7},{wch:45},{wch:20},{wch:35}];
+  XLSX.utils.book_append_sheet(wb,ws1,'Patient Summary');
+  // Sheet 2: Screening results
+  const allIds=[...new Set(patients.flatMap(p=>p.results.map(r=>r.trial.id)))];
+  const h2=['Patient Label','Site','ECOG','Profile',...allIds,'Notes'];
+  const SM={e:'Likely eligible',p:'Possibly eligible',n:'Ineligible'};
+  const r2=patients.map(p=>{
+    const cols=allIds.map(id=>{const res=p.results.find(r=>r.trial.id===id);return res?SM[res.s]:'N/A';});
+    return[p.label,SL[p.site]||p.site,p.ecog,buildProfile(p),...cols,p.notes||''];
+  });
+  const ws2=XLSX.utils.aoa_to_sheet([h2,...r2]);
+  ws2['!cols']=[{wch:15},{wch:12},{wch:7},{wch:40},...allIds.map(()=>({wch:18})),{wch:35}];
+  XLSX.utils.book_append_sheet(wb,ws2,'Trial Screening Results');
+  // Sheet 3: Items to confirm
+  const h3=['Patient Label','Trial','Status','Items to Confirm'];
+  const r3=[];
+  patients.forEach(p=>{
+    p.results.filter(x=>x.s!=='n'&&x.c&&x.c.length).forEach(x=>{
+      r3.push([p.label,x.trial.id,SM[x.s],x.c.join('\n')]);
+    });
+  });
+  if(r3.length){
+    const ws3=XLSX.utils.aoa_to_sheet([h3,...r3]);
+    ws3['!cols']=[{wch:15},{wch:28},{wch:18},{wch:65}];
+    XLSX.utils.book_append_sheet(wb,ws3,'Items to Confirm');
+  }
+  const date=new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb,`CCSEO_Trial_Screening_${date}.xlsx`);
+}
+
+// ── TAB SWITCHING ─────────────────────────────────────────────────────────────
+function switchTab(t){
+  document.getElementById('pane-screen').style.display=t==='screen'?'block':'none';
+  document.getElementById('pane-tracker').style.display=t==='tracker'?'block':'none';
+  document.getElementById('tab-screen').classList.toggle('active',t==='screen');
+  document.getElementById('tab-tracker').classList.toggle('active',t==='tracker');
+  if(t==='tracker') renderTracker();
+}
+
+// ── AI CHAT ────────────────────────────────────────────────────────────────────
+let chatHistory=[];
+let chatOpen=false;
+
+const SITE_PROMPTS={
+lung:`You are a clinical trial eligibility expert for the Cancer Centre of Southeastern Ontario (CCSEO/KHSC). Answer concise, accurate questions about the following OPEN lung cancer trials. Use plain language; flag anything requiring PI or coordinator confirmation.
+
+LUNG TRIALS:
+1. BR.36 (CCTG, NCT04093167) — Phase II/III. 1L metastatic NSCLC. Pembro-based IO adaptive with ctDNA. INCLUSION: Metastatic or unresectable Stage III NSCLC; EGFR/ALK-negative; PD-L1 TPS ≥50%; treatment-naive; ECOG 0–2. CRITICAL: Must register BEFORE pembrolizumab dose 1 for baseline ctDNA collection. EXCLUSION: EGFR/ALK/ROS1 positive, prior metastatic systemic therapy, active autoimmune disease, symptomatic CNS mets on >10mg prednisone/day, LCNEC or small cell.
+
+2. IND.242 (CCTG) — Neoadjuvant platform trial. Resectable Stage IA2–IIIA NSCLC. Substudy A: KRAS G12C + JDQ443. INCLUSION: Resectable Stage IA2–IIIA, ECOG 0–1, treatment-naive, surgical candidate. EXCLUSION: Stage IIIB or metastatic, ECOG ≥2, prior anticancer therapy for NSCLC, LCNEC/small cell.
+
+3. MK-2870-023 (Merck, NCT06422143) — Phase III. 1L metastatic SQUAMOUS NSCLC only. Carbo+paclitaxel/nab-paclitaxel+pembro x4 → pembro ± sacituzumab tirumotecan (sac-TMT) maintenance. INCLUSION: Squamous histology, metastatic Stage IV, treatment-naive, ECOG 0–1. EXCLUSION: Non-squamous, ECOG ≥2, prior metastatic systemic therapy, LCNEC, active autoimmune disease.
+
+4. KEYNOTE-587 / MK-3475-587 (Merck, NCT03486873) — Phase III extension for LONG-TERM SAFETY of pembrolizumab. NOT a new enrollment study. Only for patients already on a Merck pembrolizumab parent trial.
+
+5. V940-009 / INTerpath-009 (Merck, NCT06623422) — Phase III. Perioperative pembro ± mRNA-4157 neoantigen vaccine. Resectable Stage II–IIIB(N2) NSCLC. INCLUSION: Resectable Stage II–IIIB(N2), EGFR/ALK-negative, treatment-naive, ECOG 0–1, surgical candidate. Neoadjuvant: pembro+platinum-doublet x4 → surgery. Adjuvant randomization ONLY if no pCR; pCR patients excluded from adjuvant arm. EXCLUSION: Metastatic, EGFR/ALK positive, prior IO or systemic therapy, LCNEC/sarcomatoid/small cell.
+
+6. ARTEMIDE-Lung03 (AstraZeneca D702FC) — Phase III. 1L metastatic non-squamous NSCLC. Rilvegostomig (anti-PD-1/TIGIT bispecific) + platinum+pemetrexed vs pembro+platinum+pemetrexed. INCLUSION: Non-squamous histology, metastatic Stage IV, EGFR/ALK/ROS1/other driver-negative, PD-L1 TC ≥1% (central VENTANA SP263 assay mandatory), treatment-naive, ECOG 0–1. EXCLUSION: Squamous, actionable driver positive, PD-L1 <1%, prior metastatic systemic therapy, active autoimmune disease.
+
+Respond in 2–4 sentences unless a detailed comparison is needed. Always flag timing-critical rules (e.g., BR.36 ctDNA registration timing).`,
+
+breast:`You are a clinical trial eligibility expert for CCSEO/KHSC. Answer questions about the following OPEN breast cancer trials concisely and accurately.
+
+BREAST TRIALS:
+1. MAC29 / OPTIMICE-PCR (Alliance A012103) — Phase III. Adjuvant de-escalation for early TNBC with pCR. INCLUSION: Clinical Stage II–III at diagnosis, TNBC (ER/PR ≤10%, HER2-negative by ASCO/CAP), received neoadjuvant chemotherapy + pembrolizumab ≥6 cycles, pathological complete response (pCR = ypT0/TisN0), ECOG 0–2, age ≥18, randomization ≤12 weeks from final surgery. If BCS performed, patient MUST be receiving breast radiation. Archival core biopsy tissue required. EXCLUSION: Stage IV, residual invasive disease (no pCR), non-TNBC, neoadjuvant did not include pembrolizumab.
+
+2. MA.39 / TAILOR RT (CCTG) — Phase III. Regional radiotherapy de-escalation. POST-SURGERY. INCLUSION: Node-positive (biomarker low-risk) or T3N0 breast cancer. Requires genomic risk classification (e.g., Oncotype DX ≤25 or equivalent). Primarily a RADIATION ONCOLOGY trial — radiation oncology referral required. EXCLUSION: Metastatic/Stage IV.
+
+3. ROSALIE (OCOG-2022) — Phase III. Post-BCS radiation de-escalation. INCLUSION: Female, early breast T1-3N0 (any subtype), neoadjuvant chemo ≥8 weeks, pCR (ypT0/TisN0) after BCS, marker clip placed in tumour bed prior to or during neoadjuvant, axillary staging completed (SLNB or ALND). Primarily a RADIATION ONCOLOGY trial. EXCLUSION: Stage IV, no pCR, mastectomy, multicentric disease, inflammatory breast cancer (T4), node-positive at diagnosis.
+
+4. BEACON / mDETECT (Observational) — Prospective observational. Liquid biopsy (mDETECT assay) validation. INCLUSION: Metastatic breast cancer currently receiving systemic therapy (any subtype, any line). Very low burden — serial blood draws alongside standard treatment. No exclusion criteria beyond metastatic setting.
+
+5. REaCTOGF — Pragmatic RCT. G-CSF prophylaxis (upfront vs omission with paclitaxel). INCLUSION: Early or locally advanced breast cancer receiving neoadjuvant or adjuvant DD-AC/T (dose-dense AC/T) chemotherapy requiring primary febrile neutropenia prophylaxis with G-CSF, age ≥18. Verbal/integrated consent only (no written consent required). EXCLUSION: Metastatic disease, no G-CSF access.
+
+6. HERTHENA-Breast-01 / MK-1022-009 (Merck, NCT06686394) — Phase 1b/2. MK-1022 ADC. INCLUSION: HER2-positive unresectable locally advanced or metastatic breast cancer. Phase 1b/2 — detailed eligibility review with research coordinator required. EXCLUSION: HER2-negative.
+
+Respond in 2–4 sentences unless a detailed comparison is needed.`,
+
+gu:`You are a clinical trial eligibility expert for CCSEO/KHSC. Answer questions about the following OPEN GU (genitourinary) cancer trials concisely and accurately.
+
+GU TRIALS:
+1. PR.26 (CCTG) — Phase II/III. Metastatic castration-sensitive prostate cancer (mCSPC) with suboptimal PSA response. INCLUSION (ALL required): Male ≥18; histologically confirmed prostate adenocarcinoma; metastatic on conventional imaging (bone scan and/or CT — PET-PSMA allowed only if CT component is diagnostic quality); PSA ≥5.0 ng/mL prior to ADT initiation; currently on ADT for ≥6 and ≤12 months at enrollment; currently on ARPI (abiraterone, enzalutamide, apalutamide, or darolutamide) for ≥4 months; suboptimal PSA response = current PSA ≥0.2 ng/mL; serum testosterone <1.7 nmol/L (castrate). EXCLUSION: PSA <5 at ADT start, PSA <0.2 (optimal responders), ADT <6 or >12 months, ARPI <4 months, testosterone not castrate, non-metastatic disease, mCRPC.
+
+2. EvoPAR-Prostate01 (AstraZeneca d9723c) — Phase III. mCSPC. PARP inhibitor + ADT. HRD status is key stratification factor — HRD-positive patients are high-priority candidates. Both HRD-positive and HRD-negative cohorts may be eligible. INCLUSION: mCSPC confirmed on imaging. Detailed eligibility criteria require PI and coordinator review. HRD/BRCA testing required.
+
+3. ASCENDE-SBRT / PR.24 (CCTG, NCT06235697) — Phase III. Localized prostate cancer. SBRT vs standard-dose radiation therapy. Primarily a RADIATION ONCOLOGY trial — radiation oncology referral required. INCLUSION: Intermediate or high-risk localized prostate cancer planned for definitive radiation therapy. EXCLUSION: Metastatic disease, surgical (RP) planned, active surveillance.
+
+4. SHAReClinic — Prospective observational. Sexual health and quality-of-life program for prostate cancer patients on or after treatment. INCLUSION: Localized prostate cancer undergoing RP, radiation/ADT, or currently on treatment within 6 months; hormone and chemo naive; internet access. Low burden; compatible with other trial enrollment. EXCLUSION: Prior prostate cancer treatment (current episode), nitrate therapy, no internet access, no English proficiency.
+
+Respond in 2–4 sentences unless a comparison is requested.`,
+
+gi:`You are a clinical trial eligibility expert for CCSEO/KHSC. Answer questions about the following OPEN GI and hepatic cancer trials concisely and accurately.
+
+GI / HEPATIC TRIALS:
+1. HE.2 (CCTG) — Phase II/III. First-line advanced or intermediate HCC. INCLUSION: HCC confirmed by histopathology or AASLD criteria in cirrhotic patients (LI-RADS 5 on imaging); BCLC Stage B (not eligible for locoregional) or BCLC Stage C; Child-Pugh A or B7 (B7 defined as albumin-based impairment only — NOT total bilirubin or encephalopathy); no prior systemic therapy for HCC; not eligible for locoregional therapy OR progressed after locoregional (completed ≥28 days before baseline scan); body weight >30 kg; age ≥18; life expectancy ≥12 weeks. EXCLUSION: Prior systemic therapy, Child-Pugh B8/B9 or C, currently eligible for locoregional therapy, BCLC A or D.
+
+2. CO.33 / BATTMAN (CCTG) — Phase III. Botensilimab + balstilimab vs best supportive care (BSC). Later-line GI cancer. MSI-H/dMMR patients are high priority. INCLUSION: Later-line GI cancer progressed on prior therapy. Detailed eligibility criteria require research coordinator and PI review. EXCLUSION: Treatment-naive patients, HCC (likely).
+
+3. CRC10 / NRG-GI008 — Phase III. ctDNA-guided adjuvant chemotherapy in colon cancer. INCLUSION: Stage IIB, IIC, or Stage III COLON adenocarcinoma (AJCC 8th edition); R0 resection (complete gross resection); ECOG 0–1; age ≥18; no distant metastases on imaging (CT with IV contrast within 45 days); tumour ≥12 cm from anal verge on colonoscopy (COLON only — rectal cancer excluded); ctDNA testing with Signatera assay by Natera required (resected tumour specimen needed). EXCLUSION: Rectal cancer (<12 cm from anal verge), Stage I or IV, R1/R2 resection, ECOG ≥2, incomplete resection.
+
+4. GA.4 (CCTG) — Phase II/III. HER2-positive advanced gastric or gastroesophageal junction (GEJ) adenocarcinoma. ≥2nd line. Zanidatamab + paclitaxel + ramucirumab vs paclitaxel + ramucirumab. INCLUSION: HER2-positive (IHC 3+ or IHC 2+/ISH-amplified) gastric or GEJ adenocarcinoma; progressed on ≥1 prior line including HER2-targeted therapy; ECOG 0–1; measurable or evaluable disease by RECIST 1.1; life expectancy ≥12 weeks; archival FFPE tissue required for central HER2 confirmation. EXCLUSION: HER2-negative, treatment-naive (0 prior lines), prior zanidatamab, prior paclitaxel + ramucirumab combination, ECOG ≥2.
+
+Respond in 2–4 sentences unless a comparison is requested. For Child-Pugh B7 questions: only albumin-based B7 (albumin 25–27 g/L) qualifies for HE.2 — B7 from bilirubin or encephalopathy does NOT qualify.`,
+
+multi:`You are a clinical trial eligibility expert for CCSEO/KHSC. Answer questions about the following OPEN multi-site / cross-disease trials.
+
+MULTI-SITE TRIALS:
+1. SC.29 (CCTG) — Phase II/III. SBRT vs conventional radiation therapy for painful bone metastasis. INCLUSION: Histologically confirmed solid tumour; dominant painful NON-SPINE bone metastasis (CT or MRI documented); worst pain score ≥2 (ESAS) attributed to that dominant site; stable analgesic consumption with no immediate plan to alter regimen; expected overall survival >6 months; ECOG 0–2; age ≥18; able and willing to complete pain diary and QoL questionnaires in English or French. Radiation oncology referral required. EXCLUSION: Spine-only bone mets as dominant site, pain score <2, unstable analgesia, expected survival ≤6 months, ECOG ≥3, unable or unwilling to complete questionnaires.
+
+2. MOHCCNO (Precision Oncology Network) — Observational. Precision oncology data sharing and biobanking. INCLUSION: Any confirmed solid or hematological malignancy (histological or cytological confirmation); willing to share anonymized clinical and genomic data; biospecimen availability (tumour and/or blood) or willingness to provide fresh biopsy. NO EXCLUSION CRITERIA. Very low burden; compatible with any other trial enrollment.
+
+3. AZ CORE (AstraZeneca Core Extension) — Extension protocol for patients currently on an AstraZeneca-sponsored parent study. NOT for new patients. INCLUSION: Currently on an AZ parent study and deriving clinical benefit from the AZ compound; parent study has met its endpoints or otherwise stopped. EXCLUSION: Grade ≥3 unresolved toxicity at parent study termination, permanent discontinuation from parent study due to toxicity or progression, on prohibited concomitant medications.
+
+Respond in 2–4 sentences unless a comparison is requested.`
+};
+
+function toggleChat(){
+  chatOpen=!chatOpen;
+  document.getElementById('chat-body').classList.toggle('open',chatOpen);
+  const icon=document.getElementById('chat-icon');
+  icon.classList.toggle('open',chatOpen);
+}
+
+function updateChatWelcome(){
+  const siteNames={lung:'Lung',breast:'Breast',gu:'GU',gi:'GI / Hepatic',multi:'Multi-site'};
+  const el=document.getElementById('chat-welcome');
+  if(el&&site){
+    el.textContent=`Ask me anything about the ${siteNames[site]||site} trials — eligibility criteria, biomarker requirements, exclusion rules, protocol-specific timing, or specific patient scenarios.`;
+    document.getElementById('chat-toggle-lbl').textContent=`Ask AI about ${siteNames[site]||site} trials`;
+  }
+}
+
+function clearChat(){
+  chatHistory=[];
+  const msgs=document.getElementById('chat-messages');
+  const siteNames={lung:'Lung',breast:'Breast',gu:'GU',gi:'GI / Hepatic',multi:'Multi-site'};
+  msgs.innerHTML=`<div class="chat-msg ai"><div class="chat-avatar ai-av">AI</div><div class="chat-bubble">Ask me anything about the ${siteNames[site]||''} trials — eligibility criteria, biomarker requirements, exclusion rules, or specific patient scenarios.</div></div>`;
+}
+
+function appendMessage(role,text){
+  const msgs=document.getElementById('chat-messages');
+  const div=document.createElement('div');
+  div.className=`chat-msg ${role==='user'?'user':'ai'}`;
+  div.innerHTML=`<div class="chat-avatar ${role==='user'?'user-av':'ai-av'}">${role==='user'?'You':'AI'}</div><div class="chat-bubble">${text.replace(/\n/g,'<br>')}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+async function sendChat(){
+  const input=document.getElementById('chat-input');
+  const btn=document.getElementById('chat-send-btn');
+  const thinking=document.getElementById('chat-thinking');
+  const text=input.value.trim();
+  if(!text) return;
+  if(!site){alert('Please select a disease site first.');return;}
+
+  appendMessage('user',text);
+  chatHistory.push({role:'user',content:text});
+  input.value='';
+  input.style.height='auto';
+  btn.disabled=true;
+  thinking.style.display='flex';
+
+  const systemPrompt=SITE_PROMPTS[site]||'You are a clinical trial eligibility expert. Answer questions concisely and accurately.';
+
+  try{
+    const response=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:600,
+        system:systemPrompt,
+        messages:chatHistory
+      })
+    });
+    const data=await response.json();
+    const reply=data.content&&data.content[0]&&data.content[0].text
+      ? data.content[0].text
+      : 'Sorry, I could not retrieve a response. Please try again.';
+    chatHistory.push({role:'assistant',content:reply});
+    appendMessage('ai',reply);
+  } catch(e){
+    appendMessage('ai','Connection error — please check your network and try again.');
+  } finally{
+    btn.disabled=false;
+    thinking.style.display='none';
+    document.getElementById('chat-messages').scrollTop=9999;
+  }
+}
+</script>
+</body>
+</html>
